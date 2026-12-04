@@ -34,3 +34,6 @@ CLAUDE.md
 
 # Vercel local link / build output
 .vercel/
+
+.vercel
+.env*
