@@ -28,3 +28,6 @@ Thumbs.db
 
 # Subject PDF (organisers' document, not needed by the app)
 docs/*.pdf
+
+# Claude Code context (local only, not for the jury)
+CLAUDE.md
