@@ -2,6 +2,7 @@
   "name": "namib-cockpit",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "NAMIB Cockpit - assistance numérique d'un explorateur en conditions extrêmes (Nuit de l'Info 2026)",
   "scripts": {
     "install:all": "npm install && npm install --prefix server && npm install --prefix client",

@@ -1,11 +1,12 @@
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 
 /**
  * Security layer of the API (no dependency):
  * - two roles, no password (team decision): "explorateur" (the man in the desert) and
  *   "qg" (Star Command). Choosing a role opens a session; the role decides what may be done;
- * - opaque random session tokens in an HttpOnly, SameSite=Strict cookie;
+ * - signed session tokens (HMAC-SHA256, SESSION_SECRET) in an HttpOnly, SameSite=Strict cookie:
+ *   stateless, so they also work on serverless hosts (Vercel) where every instance is separate;
  * - same-origin check on every state-changing request (CSRF);
  * - security headers (CSP...), per-IP rate limits.
  */
@@ -66,38 +67,51 @@ export class RateLimiter {
 }
 
 export class Auth {
-  private readonly sessions = new Map<string, Session>();
+  private readonly secret: Buffer;
+  /** Logged-out tokens (best effort: per instance, until they expire). */
+  private readonly revoked = new Map<string, number>();
+
+  constructor(secret = process.env.SESSION_SECRET) {
+    if (!secret && process.env.VERCEL) {
+      console.warn("[sécurité] SESSION_SECRET absent : les sessions ne passeront pas d'une instance à l'autre.");
+    }
+    this.secret = secret ? Buffer.from(secret) : randomBytes(32);
+  }
+
+  private sign(payload: string): string {
+    return createHmac("sha256", this.secret).update(payload).digest("base64url");
+  }
 
   /** Opens a session for a role (no password). Null if the role does not exist. */
   login(role: string): { token: string; session: Session } | null {
     if (!isRole(role)) return null;
-    this.prune();
-    const token = randomBytes(32).toString("base64url");
     const session: Session = { username: role, role, expiresAt: Date.now() + SESSION_TTL_MS };
-    this.sessions.set(token, session);
-    return { token, session };
+    const payload = Buffer.from(JSON.stringify({ r: role, e: session.expiresAt, n: randomBytes(9).toString("base64url") })).toString("base64url");
+    return { token: `${payload}.${this.sign(payload)}`, session };
   }
 
   get(token: string | undefined): Session | null {
-    if (!token) return null;
-    const s = this.sessions.get(token);
-    if (!s) return null;
-    if (s.expiresAt <= Date.now()) {
-      this.sessions.delete(token);
+    if (!token || token.length > 400 || this.revoked.has(token)) return null;
+    const [payload, mac] = token.split(".");
+    if (!payload || !mac) return null;
+    const want = Buffer.from(this.sign(payload));
+    const got = Buffer.from(mac);
+    if (got.length !== want.length || !timingSafeEqual(got, want)) return null;
+    try {
+      const { r, e } = JSON.parse(Buffer.from(payload, "base64url").toString()) as { r: unknown; e: unknown };
+      if (!isRole(r) || typeof e !== "number" || e <= Date.now()) return null;
+      return { username: r, role: r, expiresAt: e };
+    } catch {
       return null;
     }
-    return s;
   }
 
   logout(token: string | undefined): void {
-    if (token) this.sessions.delete(token);
-  }
-
-  private prune(): void {
+    const s = this.get(token);
+    if (!token || !s) return;
     const now = Date.now();
-    for (const [t, s] of this.sessions) if (s.expiresAt <= now) this.sessions.delete(t);
-    // Hard cap: drop the oldest sessions.
-    while (this.sessions.size >= 1000) this.sessions.delete(this.sessions.keys().next().value!);
+    for (const [t, exp] of this.revoked) if (exp <= now) this.revoked.delete(t);
+    if (this.revoked.size < 10_000) this.revoked.set(token, s.expiresAt);
   }
 }
 

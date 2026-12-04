@@ -31,3 +31,6 @@ docs/*.pdf
 
 # Claude Code context (local only, not for the jury)
 CLAUDE.md
+
+# Vercel local link / build output
+.vercel/

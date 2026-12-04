@@ -26,7 +26,9 @@ export interface PersistedState {
   drinkLog: DrinkEntry[];
 }
 
-export const DEFAULT_STATE_FILE = fileURLToPath(new URL("../data/state.json", import.meta.url));
+// On Vercel the code folder is read-only: only /tmp is writable (and not kept between instances).
+export const DEFAULT_STATE_FILE =
+  process.env.STATE_FILE ?? (process.env.VERCEL ? "/tmp/namib-state.json" : fileURLToPath(new URL("../data/state.json", import.meta.url)));
 export const INITIAL_WATER_L = 400;
 const MAX_LOG = 500;
 const SAVE_DELAY_MS = 1000;
