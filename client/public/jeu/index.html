@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Escape the Form — KPS</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="addons.css" /><link rel="stylesheet" href="arcade.css">
+</head>
+<body>
+  <main id="page">
+    <nav class="site-bar" aria-label="Navigation du jeu"><a class="site-brand" href="#page"><span class="brand-symbol">&lt;/&gt;</span> KPS <span class="brand-sub">ARCADE</span></a><span class="site-crumb">Nuit de l’Info <span>/</span> NIGHT SHIFT</span><div class="nav-right"><span class="edition">LE PINGOUIN PREND LA PAGE</span><button type="button" id="help-btn" class="quiet-button">Comment jouer <b>?</b></button><button type="button" id="sudo-egg" title="Un petit secret…" aria-label="Secret Pi">π</button></div></nav>
+<header class="game-heading"><div><p class="eyebrow">UNE PETITE ÉVASION DANS LE DOM</p><h1>Escape the <span>Form.</span> <small>&lt;🐧&gt;</small></h1></div><p class="game-description">Un formulaire. Un pingouin.<br><strong>Et aucune envie de rester coincé.</strong></p></header>
+
+    <div class="game-layout"><section class="game-shell" aria-label="Mini-jeu Escape the Form"><div class="browser-chrome"><div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div><span class="browser-address">▣ &nbsp; pingu.kps / escape-the-form</span><span class="dom-label">100% HTML · 0 CANVAS</span></div><header class="hud"><div class="hud-stats"><span id="hud-hp" aria-label="Vies restantes">♥ 3</span><i></i><span id="hud-fields">0/2 badges</span><i></i><span id="hud-time">0.0s</span></div><div class="hud-actions"><button type="button" id="theme-btn" aria-pressed="false" title="Changer les plateformes (T)">☾ Nuit <kbd>T</kbd></button><button type="button" id="mute-btn" aria-pressed="false" aria-label="Couper le son" title="Son (M)">Son <kbd>M</kbd></button><button type="button" id="restart-btn" title="Recommencer (Échap)">↻ Rejouer</button></div></header><div id="arena-viewport"><form id="world" novalidate aria-label="Terrain de jeu : formulaire HTML"><div class="world-scenery" aria-hidden="true"><span class="scenery-code">&lt;form&gt;</span><span class="scenery-code closing">&lt;/form&gt;</span><div class="mountain mountain-a"></div><div class="mountain mountain-b"></div><span class="route-label route-start">SPAWN POINT</span><span class="route-label route-top">LA SORTIE EST LÀ-HAUT</span></div>
+      <div id="snow-layer" aria-hidden="true"></div>
+
+      <div id="pingu" aria-label="Pingu">
+        <div id="pingu-visual">
+          <img
+            id="pingu-img"
+            src="assets/pingu.svg"
+            alt="Pingu"
+          />
+          <span class="pingu-blink" aria-hidden="true"></span>
+          <span id="pingu-panic" aria-hidden="true">😱</span>
+        </div>
+      </div>
+
+      
+
+      <section class="tier tier-top">
+        <div class="field-card" data-solid>
+          <label for="in-email">Email KPS</label>
+          <input id="in-email" type="email" readonly tabindex="-1" required placeholder="Collectez le badge email" />
+        </div>
+
+        <div class="field-card" data-solid>
+          <label for="in-pass">Mot de passe</label>
+          <input id="in-pass" type="text" readonly tabindex="-1" required minlength="6" placeholder="Collectez le badge secret" />
+        </div>
+
+        <div id="pw-gate" class="gate-wall" data-solid title="Valide les 2 champs pour ouvrir">
+          🔒 Requis
+        </div>
+
+        <button type="submit" id="exit-btn" data-solid disabled>
+          S’échapper
+        </button>
+      </section>
+
+      <section class="tier tier-mid-high">
+        <p class="ice-surface" data-solid data-ice>❄️ Verglas CSS</p>
+        <a id="tp-exit" href="#world" class="tp-link" tabindex="-1">🌐 Sortie &lt;a&gt;</a>
+        <div class="step-center" data-solid>
+          <label>&lt;span&gt; CAPTCHA</label>
+          <span class="token" data-token="in-pass" data-value="P1ngu!42">🔑 P1ngu!42</span>
+          <a href="#404" class="tp-link link-404" data-enter-404 tabindex="-1">🕳️ /404</a>
+        </div>
+        <div class="crumble-plat" data-solid data-crumble>🍪 Cookie fragile</div>
+        <span class="dark-plat" data-solid data-dark-only>🌙 Pont Ombre</span>
+      </section>
+
+      <section class="tier tier-mid">
+        <fieldset class="fieldset-left" data-solid>
+          <legend>Identité (Banquise)</legend>
+          <span class="token" data-token="in-email" data-value="pingu@kps.fr">📧 pingu@kps.fr</span>
+          <a href="#tp-exit" class="tp-link" data-tp="tp-exit" tabindex="-1">🔗 TP Haut</a>
+        </fieldset>
+
+        <div class="light-plat" data-solid data-light-only>☀️ Nuage Clair</div>
+
+        <div class="slider-zone">
+          <output id="slider-plat" data-solid>50%</output>
+          <input id="slider-range" type="range" min="0" max="100" value="50" tabindex="-1" />
+          <small class="error hazard" data-hazard>⚠ Erreur 418 : Banquise</small>
+        </div>
+
+        <details id="access-details" class="dropdown-stairs">
+          <summary data-solid>📂 Accès : PinguRoot</summary>
+          <ul>
+            <li data-open-solid>2. Admin Café (∞)</li>
+            <li data-open-solid>1. Stagiaire DOM</li>
+          </ul>
+        </details>
+      </section>
+
+      <footer class="tier tier-bottom">
+        <div class="floor-pad left" data-solid>
+          <span>Départ</span>
+          <label class="switch-label" data-switch="bridge-1">
+            <input type="checkbox" tabindex="-1" />
+            Pont
+          </label>
+          <input type="text" class="push-block" data-solid data-push value="📦 Bloc" readonly tabindex="-1" />
+        </div>
+
+        <div class="bridge-gap">
+          <span class="dark-plat" data-solid data-dark-only>🕶️ Raccourci Dark CSS</span>
+          <div class="checkboxes">
+            <input type="checkbox" class="cb-step" data-bridge="bridge-1" tabindex="-1" />
+            <input type="checkbox" class="cb-step" data-bridge="bridge-1" tabindex="-1" />
+            <input type="checkbox" class="cb-step" data-bridge="bridge-1" tabindex="-1" />
+          </div>
+          <small class="error hazard" data-hazard>⚠ Champ obligatoire (3h du mat)</small>
+        </div>
+
+        <div class="floor-pad right" data-solid>
+          <span>ESPACE : SAUTER</span>
+          <button type="button" class="spring-btn" data-solid data-spring tabindex="-1">🚀 Boost</button>
+        </div>
+      </footer>
+
+      <div id="root-portal" class="root-portal" data-solid data-root-goal>
+        👑 SUDO ROOT EXIT (Ending Secret)
+      </div>
+
+      <div id="banner-404" class="zone-404" data-solid data-exit-404>
+        🚫 HTTP 404 NOT FOUND — Touche ce bloc pour <strong>301 Redirect (+1 ❤️)</strong>
+      </div>
+
+      <div id="overlay" class="overlay">
+        <div class="overlay-card"><div class="intro-art" aria-hidden="true"><span class="orbit"></span><span class="art-tag tag-a">&lt;form&gt;</span><img src="assets/pingu.svg" width="92" height="108" alt=""><span class="art-tag tag-b">404!</span><span class="ice-floe"></span></div><p class="overlay-eyebrow">MISSION : ÉVASION</p>
+          <h2 id="overlay-title">Ce formulaire a un bug.<br><span>C’est vous.</span></h2>
+          <p id="overlay-msg">Pingu est coincé dans la page. Transformez ses balises en chemin, récupérez les <strong>2 badges</strong> et rejoignez le bouton de sortie.</p>
+          <p class="overlay-controls"><kbd>←</kbd><kbd>→</kbd> Bouger <span></span><kbd>Espace</kbd> Sauter</p>
+          <button type="button" id="overlay-btn">Libérer Pingu <kbd>Entrée</kbd></button><span class="overlay-footnote">Au clavier ou avec les commandes tactiles.</span>
+        </div>
+      </div>
+    </form></div><div class="story-strip"><span class="terminal-prompt" aria-hidden="true">&gt;_</span><p id="story-toast" class="controls-hint" role="status">La page est prête. Il ne manque que vous.</p><span class="story-version">kps.os v1.404</span></div><div id="touch-controls" aria-label="Commandes tactiles"><div><button type="button" data-control="ArrowLeft" aria-label="Aller à gauche">◀</button><button type="button" data-control="ArrowRight" aria-label="Aller à droite">▶</button></div><button type="button" data-control="Space" class="touch-jump" aria-label="Sauter">SAUTER</button></div></section><aside class="mission-panel" aria-label="Objectifs"><div class="mission-title"><span class="eyebrow">VOTRE MISSION</span><span class="small-code">// 001</span></div><h2>Hors du<br><span>formulaire.</span></h2><p class="mission-description">Ici, la page est le niveau.<br>Chaque balise a son rôle.</p><ol class="mission-list"><li id="mission-bridge"><span class="mission-check" aria-hidden="true"></span><div><strong>Ouvrir le passage</strong><p>Marchez sur « Pont ».</p><code>&lt;input type="checkbox"&gt;</code></div></li><li id="mission-email"><span class="mission-check" aria-hidden="true"></span><div><strong>Récupérer l’email</strong><p>Le badge bleu, sur la gauche.</p><code>&lt;fieldset&gt;</code></div></li><li id="mission-pass"><span class="mission-check" aria-hidden="true"></span><div><strong>Attraper le secret</strong><p>Rejoignez le badge violet.</p><code>&lt;span&gt;</code></div></li><li id="mission-exit"><span class="mission-check" aria-hidden="true"></span><div><strong>Prendre la sortie</strong><p>Le bouton, tout en haut.</p><code>&lt;button type="submit"&gt;</code></div></li></ol><div class="night-tip"><span aria-hidden="true">☾</span><p><strong>La nuit porte conseil.</strong>Appuyez sur <kbd>T</kbd> pour révéler d’autres plateformes.</p></div><div class="best-run"><span>VOTRE RECORD</span><strong id="best-time">—</strong></div></aside></div>
+
+    <footer id="kps-console" class="sr-only" aria-live="off">
+      [kps@esiea ~]$ init pingu.exe --mode=panique
+    </footer>
+
+    <footer class="page-footer"><div id="controls-bar"><span><kbd>←</kbd><kbd>→</kbd> ou <kbd>Q</kbd><kbd>D</kbd> bouger</span><span><kbd>Espace</kbd> sauter</span><span><kbd>T</kbd> nuit</span><span><kbd>M</kbd> son</span><span><kbd>Échap</kbd> rejouer</span></div><span class="footer-credit">FAIT POUR LA NUIT. <strong>ET POUR PINGU.</strong></span></footer>
+  </main><dialog id="help-dialog" aria-labelledby="help-title"><button type="button" id="close-help" aria-label="Fermer l’aide">×</button><p class="eyebrow">PAS BESOIN DE REMPLIR LE FORMULAIRE</p><h2 id="help-title">C’est Pingu qui s’en charge.</h2><p>Flèches, <kbd>Q</kbd> / <kbd>D</kbd> ou <kbd>A</kbd> / <kbd>D</kbd> pour bouger. Maintenez <kbd>Espace</kbd>, <kbd>↑</kbd>, <kbd>Z</kbd> ou <kbd>W</kbd> pour sauter plus haut.</p><ol><li>Marchez sur « Pont » pour déployer les plateformes.</li><li>Rejoignez le badge email à gauche ; le lien bleu est un téléporteur.</li><li>Les marches du menu et le curseur mobile mènent au badge secret.</li><li>Avec les deux badges, rejoignez « S’échapper » en haut à droite.</li></ol><p>Les erreurs roses coûtent un cœur. <kbd>T</kbd> révèle des plateformes secrètes. Sur mobile, utilisez les boutons sous le terrain.</p><button type="button" id="help-play" class="primary-button">C’est parti</button></dialog>
+
+  <script src="game.js"></script>
+  <script src="addons.js"></script><script src="arcade.js"></script>
+</body>
+</html>

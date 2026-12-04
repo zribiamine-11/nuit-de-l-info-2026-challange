@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cyber Escape Challenge – Dossier d’incident QrX16</title>
+<style>
+:root{--bg:#0b1410;--panel:#10201a;--fg:#b6f5c9;--dim:#6fa586;--acc:#ffb347;--bad:#ff6b6b;--ok:#4be38a;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "Courier New",monospace}
+.wrap{max-width:820px;margin:0 auto;padding:16px}
+header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--dim);padding-bottom:10px}
+h1{font-size:18px;margin:0;color:var(--acc)}
+.card{background:var(--panel);border:1px solid var(--dim);border-radius:8px;padding:14px;margin-top:14px}
+.tag{display:inline-block;font-size:12px;color:var(--bg);background:var(--acc);padding:1px 8px;border-radius:10px}
+pre{background:#000;color:var(--ok);padding:10px;border-radius:6px;overflow:auto;white-space:pre;margin:8px 0;font-size:13px;max-height:260px}
+.tool{border:1px dashed var(--dim);border-radius:6px;padding:8px;margin-top:8px}
+input[type=text],input[type=password]{width:100%;padding:9px;background:#000;color:var(--fg);border:1px solid var(--dim);border-radius:6px;font:inherit;margin-top:6px}
+button{background:transparent;color:var(--fg);border:1px solid var(--fg);border-radius:6px;padding:8px 12px;font:inherit;cursor:pointer;margin:8px 8px 0 0}
+button:hover{background:var(--fg);color:var(--bg)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.hint,.lesson{color:var(--acc);margin:6px 0}
+.hidden{display:none}
+.rep div{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dotted var(--dim)}
+details{margin-top:10px;border:1px solid var(--dim);border-radius:6px;padding:6px 10px}
+summary{cursor:pointer;color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>🛰️ COCKPIT · Cyber Escape Challenge</h1>
+  <div>⏱ <span id="time">00:00</span> · Score <span id="score">0</span></div>
+</header>
+
+<details open id="cockpit" class="hidden">
+  <summary>📟 Cockpit numérique (mode dégradé)</summary>
+  <pre id="ckp">Robot QrX16 ........ ⚠ SIGNAL PERDU · aucune télémétrie
+Capteurs du camp ... -- (flux interrompu)
+Balise de secours .. DUNE (autonome, zone hélisurface)</pre>
+</details>
+
+<div class="card" id="intro">
+  <p>📁 <b>DOSSIER D’INCIDENT n° <span id="caseno">…</span>.</b> Le robot QrX16 ne répond plus à Star Command. Les logs montrent un accès non autorisé à l’API de la flotte.</p>
+  <p>Vous êtes analyste sécurité. Complétez le rapport d’incident : chaque champ validé débloque l’étape suivante, car <b>la réponse d’une étape sert à résoudre la suivante</b>.</p>
+  <label><input type="checkbox" id="demo"> Mode démo (indices détaillés, pour la présentation au jury)</label><br>
+  <button id="start">▶ Ouvrir le dossier</button>
+</div>
+
+<div class="card rep hidden" id="report">
+  <b>📋 Rapport d’incident</b>
+  <div><span>1. Compte compromis</span><span id="r0">🔒</span></div>
+  <div><span>2. Jeton d’accès volé</span><span id="r1">🔒</span></div>
+  <div><span>3. Code de reprise QrX16</span><span id="r2">🔒</span></div>
+</div>
+
+<div class="card hidden" id="game">
+  <div><span class="tag" id="cat"></span> <b id="title"></b></div>
+  <p id="text"></p>
+  <div id="body"></div>
+  <input type="text" id="ans" autocomplete="off" autocapitalize="off" placeholder="Valeur à inscrire dans le rapport…">
+  <div class="row">
+    <button id="check">Valider dans le rapport</button>
+    <button id="hint">💡 Indice (<span id="hleft"></span>)</button>
+    <button id="reset">↺ Recommencer</button>
+  </div>
+  <div id="hints"></div>
+  <div id="msg" role="status"></div>
+</div>
+
+<div class="card hidden" id="win">
+  <p class="ok"><b>✅ Robot QrX16 récupéré ! Liaison rétablie avec Star Command.</b></p>
+  <p id="final"></p>
+  <pre style="max-height:none" id="synth"></pre>
+  <button id="again">↺ Rejouer</button>
+</div>
+</div>
+
+<script>
+const TOK="4D1884C71F9D";
+// ---- NAMIB Cockpit integration: real data from the simulation (/api/state, same origin,
+// session cookie). Falls back to fixed values when the page is opened on its own.
+let S=null;
+async function refresh(){
+  try{const r=await fetch("/api/state",{cache:"no-store"});if(r.ok)S=await r.json();}catch(e){}
+  if(S)$("caseno").textContent=caseNo();
+  if(!$("cockpit").classList.contains("hidden"))$("ckp").textContent=lvl>=LEVELS.length?RES():DEG();
+}
+const TZ="Africa/Windhoek";
+const n1=v=>Number(v).toLocaleString("fr-FR",{maximumFractionDigits:1});
+const km=m=>m<1000?Math.round(m)+" m":n1(m/1000)+" km";
+function dist(a,b){ // haversine, metres
+  const R=6371e3,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dg=r(b.lng-a.lng);
+  const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+const dots=(label,w=20)=>(label+" ").padEnd(w,".")+" ";
+function localParts(iso){
+  const p=new Intl.DateTimeFormat("fr-FR",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(new Date(iso));
+  const g=t=>p.find(x=>x.type===t).value;return{y:g("year"),mo:g("month"),d:g("day"),h:+g("hour"),mi:+g("minute"),s:+g("second")};
+}
+function caseNo(){
+  const c=S&&S.cyber,p=localParts(c?c.startedAt:new Date().toISOString());
+  return `${p.y}-${p.mo}-${p.d}-${String(p.h).padStart(2,"0")}${String(p.mi).padStart(2,"0")}`+(c&&!c.resolvedAt?"":" (entraînement)");
+}
+const QRX={standby:"en veille au camp",suivi:"suit l’explorateur",en_route_explorateur:"rejoint l’explorateur",retour_camp:"ramène l’explorateur au camp",vers_helisurface:"en route vers l’hélisurface",pirate:"piraté",retour_base:"retour au camp (autonome)"};
+const CH={patrouille:"en patrouille",alerte:"ALERTE",recharge:"en recharge"};
+function snake(){
+  const d=S.ch2019.lastDetection;
+  if(!d||Date.now()-new Date(d.detectedAt).getTime()>30*60000)return"non";
+  return`OUI · ${d.species.commonName} à ${d.distanceFromCampM} m ${d.bearingFromCamp} du camp`;
+}
+function camp(){
+  const w=S.weather.current;
+  return dots("Capteurs du camp")+`${n1(w.temperature)} °C · hygrométrie ${Math.round(w.humidity)} % · WBGT ${n1(S.heat.wbgt)} °C\n`+
+    dots("Vent")+`${Math.round(w.windSpeed)} km/h · rafales ${Math.round(w.windGusts)} km/h · UV ${Math.round(w.uvIndex)}`;
+}
+function DEG(){
+  if(!S)return"Robot QrX16 ........ ⚠ SIGNAL PERDU · aucune télémétrie\nCapteurs du camp ... -- (flux interrompu)\nBalise de secours .. DUNE (autonome, zone hélisurface)";
+  const c=S.cyber,live=c&&!c.resolvedAt,pos=live?c.lastKnown:S.qrx16.position,dist=live?c.distanceFromCampM:0;
+  let beacon="DUNE (autonome, zone hélisurface)";
+  if(live)beacon+=c.beaconLost?" · cible PERDUE":` · perte de la cible dans ${fmt(Math.max(0,Math.round((new Date(c.deadlineAt).getTime()-Date.now())/1000)))}`;
+  return dots("Robot QrX16")+"⚠ SIGNAL PERDU · aucune télémétrie"+(live?"":" (exercice)")+"\n"+
+    dots("Dernière position")+`${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)}`+(live?` · ${km(dist)} du camp`:"")+"\n"+
+    camp()+"\n"+
+    dots("Capteur CH2019")+`${CH[S.ch2019.status]||S.ch2019.status} · batterie ${Math.round(S.ch2019.battery)} %\n`+
+    dots("Alerte serpent")+snake()+"\n"+
+    dots("Balise de secours")+beacon;
+}
+function RES(){
+  if(!S)return"Robot QrX16 ........ ✅ EN LIGNE · liaison Star Command rétablie";
+  const q=S.qrx16;
+  return dots("Robot QrX16")+"✅ EN LIGNE · liaison Star Command rétablie\n"+
+    dots("Batterie")+Math.round(q.battery)+" %\n"+
+    dots("Position")+`${q.position.lat.toFixed(4)}, ${q.position.lng.toFixed(4)} · ${km(dist(q.position,S.camp.position))} du camp`+"\n"+
+    camp()+"\n"+
+    dots("Capteur CH2019")+`${CH[S.ch2019.status]||S.ch2019.status} · batterie ${Math.round(S.ch2019.battery)} %\n`+
+    dots("Alerte serpent")+snake()+"\n"+
+    dots("Mode")+(QRX[q.status]||q.status);
+}
+const FILES={
+ "/":"LOGIN",
+ "/robots.txt":"User-agent: *\nDisallow: /backup/",
+ "/backup/":"Index of /backup/\n  notes.txt",
+ "/backup/notes.txt":"Note maintenance : mot de passe temporaire du compte\nde maintenance = sable2019 (a changer apres la mission)"
+};
+
+// Logs générés au chargement : bruit + requêtes de l'attaquant + leurres
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// The log window ends at the hijack (Namib local time). Normal traffic carries the real
+// telemetry of the camp (temperature, humidity, batteries, position).
+function buildLogs(){
+  const r=mulberry(47), L=[];
+  const IP=["192.168.4.12","192.168.4.15","192.168.4.20","10.0.0.8"];
+  const hex=()=>[...Array(12)].map(()=>"0123456789ABCDEF"[Math.floor(r()*16)]).join("");
+  let base=28800,P=["/status","/meteo","/telemetry","/checklist","/api/battery","/api/gps","/api/sensors"];
+  if(S){
+    const t=localParts(S.cyber?S.cyber.startedAt:new Date().toISOString());
+    base=t.h*3600+t.mi*60+t.s-930; // the attack ends right at the hijack
+    const w=S.weather.current,q=S.qrx16,c=S.ch2019,e=S.explorer.position;
+    const dev=S.devices.map(d=>`/api/battery?dev=${d.id}&pct=${Math.round(d.battery)}`);
+    P=["/status",`/meteo?t=${n1(w.temperature).replace(",",".")}&rh=${Math.round(w.humidity)}&wind=${Math.round(w.windSpeed)}`,
+       `/telemetry?robot=QrX16&bat=${Math.round(q.battery)}`,`/telemetry?robot=CH2019&bat=${Math.round(c.battery)}`,
+       "/checklist",`/api/gps?lat=${e.lat.toFixed(4)}&lng=${e.lng.toFixed(4)}`,
+       `/api/sensors?wbgt=${n1(S.heat.wbgt).replace(",",".")}&uv=${Math.round(w.uvIndex)}`,...dev];
+  }
+  for(let i=0;i<115;i++) L.push([base+i*8+Math.floor(r()*6),`${IP[Math.floor(r()*4)]} GET ${P[Math.floor(r()*P.length)]} 200`]);
+  [..."RETOUR47"].forEach((c,i)=>L.push([base+30+i*95,`198.51.100.23 GET /api/cmd?tok=${TOK}&c=${c} 200`]));
+  const d1=hex(),d2=hex();
+  [..."KBXMQZ"].forEach((c,i)=>L.push([base+50+i*120,`192.168.4.20 GET /api/cmd?tok=${i%2?d1:d2}&c=${c} 200`]));
+  L.sort((a,b)=>a[0]-b[0]);
+  const f=s=>{s=((s%86400)+86400)%86400;return[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,"0")).join(":")};
+  return L.map(x=>f(x[0])+" "+x[1]);
+}
+let LOGS=buildLogs();
+
+const LEVELS=[
+ {cat:"Cryptography",title:"Étape 1 · Identifier le compte compromis",
+  text:"Le pirate a laissé un message encodé dans les logs. Il est en Base64, et une fois décodé, c’est un texte chiffré avec une clé. La clé se trouve ailleurs dans l’application (indice : regardez le cockpit). Le résultat est le nom d’utilisateur du compte compromis.",
+  body:()=>`<pre>UENFRUpZ</pre><div class="tool">🛠 Décodeur Base64<input type="text" id="b64" placeholder="Texte Base64"><button type="button" id="b64go">Décoder</button><pre id="b64out" style="max-height:60px">…</pre></div>`,
+  init:()=>{$("b64go").onclick=()=>{try{$("b64out").textContent=atob($("b64").value.trim())}catch(e){$("b64out").textContent="Base64 invalide"}}},
+  hash:"09f3891c78d8261e508e985d612a4649f4c82c56c8dafd397530a29c2e4d43ed",
+  hints:["Après le Base64, le texte est chiffré avec Vigenère. La clé est le nom de la « Balise de secours » du cockpit.","Vigenère : on soustrait la lettre de la clé (D, U, N, E, répétées) à chaque lettre du texte chiffré."],
+  demo:"Base64 → PCEEJY. Clé DUNE : P−D=M, C−U=I, E−N=R, E−E=A, J−D=G, Y−U=E. Le nom est un phénomène optique du désert.",
+  lesson:"Réel : le chiffrement faible (Vigenère, XOR avec clé courte) se casse vite, et la clé ne doit jamais être exposée à côté du message."},
+ {cat:"Web Security",title:"Étape 2 · Récupérer le jeton d’accès",
+  text:"Voici le portail de maintenance du robot (navigateur simulé). Utilisez le compte trouvé à l’étape 1. Observez les messages d’erreur : ils en disent long. Le mot de passe est mal protégé quelque part sur le serveur. Une fois connecté, notez le jeton d’accès affiché.",
+  body:()=>`<div class="tool">🌐 <b>Navigateur</b><div class="row"><input type="text" id="url" value="/" style="flex:1"><button type="button" id="go">Aller</button></div><div id="view" style="background:#000;padding:10px;border-radius:6px;margin-top:8px;white-space:pre-wrap;color:var(--ok)"></div></div>`,
+  init:()=>{$("go").onclick=nav;nav();},
+  hash:"4412419bafdc2a082b11ccdc3d75a299c89f1a0be15b76c2eae0dda4a1cd179f",
+  hints:["Testez un faux nom d’utilisateur, puis celui de l’étape 1 : les messages d’erreur diffèrent (énumération d’utilisateurs).","Les serveurs web publient souvent /robots.txt : il peut révéler un dossier à explorer."],
+  demo:"Allez sur /robots.txt → dossier /backup/ → /backup/notes.txt → mot de passe. Connectez-vous avec le compte de l’étape 1 : le jeton s’affiche.",
+  lesson:"Réel : des messages d’erreur différents permettent d’énumérer les comptes, et des sauvegardes ou notes oubliées sur un serveur sont une source classique de fuite."},
+ {cat:"Network / Forensics",title:"Étape 3 · Reconstituer le code de reprise",
+  text:"Voici le journal du serveur (plus de 120 lignes). Isolez les requêtes de l’attaquant grâce au jeton de l’étape 2. Chacune envoie un caractère dans le paramètre c=. Mettez-les dans l’ordre chronologique pour lire le code de reprise. Attention aux leurres.",
+  body:()=>`<div class="tool">🛠 Filtre de logs (comme grep)<input type="text" id="flt" placeholder="ex : 192.168.4.12"><pre id="logs" style="max-height:240px"></pre></div>`,
+  init:()=>{const d=()=>{const q=$("flt").value.trim();$("logs").textContent=LOGS.filter(l=>l.includes(q)).join("\n")};$("flt").oninput=d;d();},
+  hash:"afec6f00d55a00a6281cb7386ffa07a97ac37804439838a3f845c5f14df4a08d",
+  hints:["Tapez le jeton de l’étape 2 dans le filtre : il reste peu de lignes. Certaines lignes utilisent un autre jeton (leurres).","Lisez le paramètre c= de chaque ligne retenue, dans l’ordre des heures, et assemblez les caractères."],
+  demo:"Filtrez avec le jeton exact. Vous obtenez 8 lignes (IP 198.51.100.23). Les valeurs de c= donnent un mot de 6 lettres puis 2 chiffres : le code de retour au camp.",
+  lesson:"Réel : en forensics, on corrèle des événements dans un bruit énorme grâce à un identifiant (jeton, IP, session) pour reconstituer l’attaque."}
+];
+
+const $=id=>document.getElementById(id);
+let lvl=0,secs=0,timer=null,hn=0,penalty=0,vals=[];
+async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+const norm=s=>s.trim().toUpperCase().replace(/[\s-]+/g,"");
+const fmt=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
+const score=()=>Math.max(0,1000-secs*1-penalty);
+
+async function nav(){
+  const p=$("url").value.trim()||"/";
+  let c=FILES[p]; if(c===undefined) c="404 Not Found";
+  const v=$("view");
+  if(c!=="LOGIN"){v.textContent=c;return}
+  v.innerHTML='<b>QrX16 · Portail de maintenance</b><br>Utilisateur <input type="text" id="lu"> Mot de passe <input type="password" id="lp"><br><button type="button" id="lg">Connexion</button><div id="lr"></div>';
+  $("lg").onclick=async()=>{
+    const u=$("lu").value.trim().toUpperCase(),pw=$("lp").value.trim().toUpperCase();
+    if(await sha(u)!=="09f3891c78d8261e508e985d612a4649f4c82c56c8dafd397530a29c2e4d43ed"){$("lr").innerHTML='<span class="bad">Utilisateur inconnu</span>';return}
+    const h=await sha(u+":"+pw);
+    if(h!=="4d1884c71f9d385015b32bd45e6cfe2338df7ed440519f8159a667ce7e956708"){$("lr").innerHTML='<span class="bad">Mot de passe incorrect</span>';return}
+    $("lr").innerHTML='<span class="ok">Connecté. Jeton d’accès : '+h.slice(0,12).toUpperCase()+'</span>';
+  };
+}
+function setRep(){for(let i=0;i<3;i++)$("r"+i).textContent=i<vals.length?"✅ "+vals[i]:"🔒"}
+function show(){
+  const L=LEVELS[lvl];hn=0;
+  $("cat").textContent=L.cat;$("title").textContent=L.title;$("text").textContent=L.text;
+  $("body").innerHTML=L.body();L.init&&L.init();
+  $("ans").value="";$("hints").innerHTML="";$("msg").textContent="";
+  $("hleft").textContent=hmax()-hn;setRep();
+}
+const hmax=()=>$("demo").checked?3:2;
+function start(){
+  lvl=0;secs=0;penalty=0;vals=[];
+  LOGS=buildLogs();
+  ["intro","win"].forEach(i=>$(i).classList.add("hidden"));$("ckp").textContent=DEG();["game","report","cockpit"].forEach(i=>$(i).classList.remove("hidden"));
+  clearInterval(timer);timer=setInterval(()=>{secs++;$("time").textContent=fmt(secs);$("score").textContent=score()},1000);
+  show();
+}
+async function check(){
+  const v=norm($("ans").value);if(!v)return;
+  let ok=false;
+  try{ok=(await sha(v))===LEVELS[lvl].hash}catch(e){$("msg").innerHTML='<span class="bad">HTTPS requis.</span>';return}
+  if(!ok){penalty+=10;$("msg").innerHTML='<span class="bad">✖ Valeur incorrecte, réessaie.</span>';return}
+  vals.push(v);const les=LEVELS[lvl].lesson;lvl++;setRep();
+  if(lvl>=LEVELS.length){
+    clearInterval(timer);$("game").classList.add("hidden");$("ckp").textContent=RES();$("win").classList.remove("hidden");
+    $("final").textContent=`Temps : ${fmt(secs)} · Score final : ${score()}`;
+    const c=S&&S.cyber;
+    const facts=c?`\nRobot détourné à ${km(c.distanceFromCampM)} du camp, batterie ${Math.round(S.qrx16.battery)} %.\nCodes refusés avant le bon : ${c.failedAttempts}.`:"";
+    $("synth").textContent="SYNTHÈSE · dossier "+caseNo()+"\nVecteur : compte de maintenance, mot de passe\nexposé dans un dossier de sauvegarde public.\nAttaquant : IP 198.51.100.23."+facts+"\n\nCorrectifs : messages d’erreur uniformes,\nrien de sensible sur le serveur web,\nchiffrement moderne, jetons à courte durée.";
+    sendRecovery(vals[2]).then(refresh);
+  }else{
+    $("msg").innerHTML=`<span class="ok">✅ Champ ${lvl}/3 validé.</span><div class="lesson">🎓 ${les}</div><button id="nx" type="button">Étape suivante ▶</button>`;
+    $("nx").onclick=show;
+  }
+}
+// ---- NAMIB Cockpit integration: send the recovery code to the real fleet API,
+// and tell the parent page (iframe) about our height and the result.
+async function sendRecovery(code){
+  const out=document.createElement("p");$("win").insertBefore(out,$("synth"));
+  out.textContent="📡 Envoi du code de reprise à QrX16…";
+  try{
+    const r=await fetch("/api/cyber/recover",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code})});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok){out.className="ok";out.textContent="📡 Code accepté par QrX16 : le robot rentre au camp.";}
+    else{out.className=r.status===409?"hint":"bad";out.textContent="📡 "+(j.error||("Erreur "+r.status))+(r.status===409?" (entraînement)":"");}
+    if(parent!==window)parent.postMessage({type:"namib:cyber-result",ok:r.ok},location.origin);
+  }catch(e){out.className="bad";out.textContent="📡 Liaison avec le serveur impossible.";}
+}
+if(parent!==window&&"ResizeObserver" in window){
+  new ResizeObserver(()=>parent.postMessage({type:"namib:cyber-height",height:document.documentElement.scrollHeight},location.origin)).observe(document.body);
+}
+refresh();setInterval(refresh,5000);
+$("start").onclick=start;$("again").onclick=start;$("reset").onclick=start;$("check").onclick=check;
+$("ans").addEventListener("keydown",e=>{if(e.key==="Enter")check()});
+$("hint").onclick=()=>{
+  const L=LEVELS[lvl],list=[...L.hints];if($("demo").checked)list.push(L.demo);
+  if(hn>=list.length)return;
+  $("hints").insertAdjacentHTML("beforeend",`<div class="hint">💡 ${list[hn]}</div>`);
+  hn++;penalty+=$("demo").checked?0:50;$("hleft").textContent=list.length-hn;
+};
+</script>
+</body>
+</html>
